@@ -26,18 +26,18 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 ## Documentation Sources
 
-This site serves docs from two places:
+Edit product guides in [Horizon](https://github.com/Thysrael/Horizon/tree/main/docs). The site renders Markdown from the pinned `external/horizon/docs` submodule at `/docs/<slug>`. Keep only site-specific instructions, the directory API, and the About page in `content/`. The site's Quick Start links to the [installation instructions](https://github.com/Thysrael/Horizon#quick-start) instead of copying them.
 
-- `content/quick_start.md`
-- `content/api.md`
-- `content/about_us.md`
-- `external/horizon/docs/configuration.md`
-- `external/horizon/docs/scoring.md`
-- `external/horizon/docs/scrapers.md`
+[Sync Horizon docs](https://github.com/Thysrael/Horizon-Site/actions/workflows/sync-horizon-docs.yml) checks Horizon's `main` branch daily at 01:37 UTC and can also run manually. Changes to `docs/*.md` (except the Pages homepage `index.md`) trigger a production build. If it passes, the workflow opens or updates one pull request for the tested revision. Review and merge it to publish the guides. No product files are copied into this repository.
 
-The Horizon product repository is the single source of truth for `configuration`, `scoring`, and `scrapers`. Do not edit those pages in this repo.
+To preview the latest product guides locally:
 
-If the docs submodule is missing, the app will fail loudly during startup/build so broken deployments do not silently ship empty docs.
+```bash
+git submodule update --init --remote external/horizon
+yarn build
+```
+
+Run `git submodule update --init external/horizon` to return to the revision pinned by the site.
 
 ## Commands
 

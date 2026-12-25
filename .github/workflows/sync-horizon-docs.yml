@@ -1,0 +1,84 @@
+name: Sync Horizon docs
+
+on:
+  schedule:
+    - cron: "37 1 * * *" # 09:37 Beijing time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: sync-horizon-docs
+
+jobs:
+  verify:
+    if: github.repository == 'Thysrael/Horizon-Site' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      previous: ${{ steps.docs.outputs.previous }}
+      target: ${{ steps.docs.outputs.target }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Check for changes to published guides
+        id: docs
+        working-directory: external/horizon
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          changed=$(git diff --name-only HEAD FETCH_HEAD -- ':(glob)docs/*.md' ':(exclude)docs/index.md')
+          if [[ -z "$changed" ]]; then
+            echo "Horizon guides are up to date."
+            exit 0
+          fi
+          echo "$changed"
+          echo "previous=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git switch --detach FETCH_HEAD
+          echo "target=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: steps.docs.outputs.target != ''
+        with:
+          node-version: 24
+          cache: yarn
+
+      - name: Build the site with the new guides
+        if: steps.docs.outputs.target != ''
+        run: |
+          yarn install --frozen-lockfile
+          yarn build
+
+  propose:
+    needs: verify
+    if: needs.verify.outputs.target != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Stage only the submodule revision that passed the build
+        env:
+          TARGET: ${{ needs.verify.outputs.target }}
+        run: git update-index --cacheinfo "160000,$TARGET,external/horizon"
+
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        with:
+          branch: automation/sync-horizon-docs
+          base: main
+          add-paths: external/horizon
+          commit-message: "docs: sync Horizon product guides"
+          title: "docs: sync Horizon product guides"
+          body: |
+            The site built successfully with the updated Horizon guides.
+
+            [Review upstream changes](https://github.com/Thysrael/Horizon/compare/${{ needs.verify.outputs.previous }}...${{ needs.verify.outputs.target }}) · [Build log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+
+            Only the `external/horizon` pointer changes. Merge to publish the updated guides.
