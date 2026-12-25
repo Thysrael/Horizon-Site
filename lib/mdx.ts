@@ -41,7 +41,7 @@ export function parseFrontmatter(content: string): {
 
   return {
     frontmatter: {
-      title: data.title || "Untitled",
+      title: data.title || body.match(/^#\s+(.+)$/m)?.[1] || "Untitled",
       layout: data.layout,
       date: data.date,
       lang: data.lang,

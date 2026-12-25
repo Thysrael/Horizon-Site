@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getDocBySlug, getAllDocs } from "@/lib/mdx";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import rehypePrism from "rehype-prism-plus";
+import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import Link from "next/link";
 
@@ -12,31 +13,18 @@ interface DocPageProps {
 const HORIZON_BLOB_BASE_URL =
   "https://github.com/Thysrael/Horizon/blob/main";
 
-function resolveDocHref(currentSlug: string, href?: string): string | undefined {
-  if (!href || href.startsWith("#")) {
+function resolveDocHref(href?: string): string | undefined {
+  if (!href || /^(?:[a-z][\w+.-]*:|[/#?])/i.test(href)) {
     return href;
   }
 
-  if (/^[a-z]+:/i.test(href) || href.startsWith("//")) {
-    return href;
+  // Product guides live side by side in Horizon's docs/ directory.
+  const { pathname, search, hash } = new URL(href, "https://docs.horizon.local/docs/");
+  if (/^\/docs\/[^/]+\.md$/.test(pathname)) {
+    return `${pathname.slice(0, -3)}${search}${hash}`;
   }
 
-  if (href.startsWith("/")) {
-    return href;
-  }
-
-  if (href.endsWith(".md")) {
-    const currentPath = `${currentSlug}.md`;
-    const resolvedPath = new URL(href, `https://docs.horizon.local/${currentPath}`).pathname.slice(1);
-
-    if (resolvedPath.startsWith("docs/")) {
-      return `/docs/${resolvedPath.replace(/^docs\//, "").replace(/\.md$/, "")}`;
-    }
-
-    return `${HORIZON_BLOB_BASE_URL}/${resolvedPath}`;
-  }
-
-  return href;
+  return href.startsWith("../") ? `${HORIZON_BLOB_BASE_URL}${pathname}${search}${hash}` : href;
 }
 
 export async function generateStaticParams() {
@@ -72,7 +60,7 @@ export default async function DocPage({ params }: DocPageProps) {
       source={doc.content}
       components={{
         a: ({ href, children, ...props }) => {
-          const resolvedHref = resolveDocHref(slug, href);
+          const resolvedHref = resolveDocHref(href);
 
           if (!resolvedHref) {
             return <a {...props}>{children}</a>;
@@ -108,7 +96,7 @@ export default async function DocPage({ params }: DocPageProps) {
         parseFrontmatter: false,
         mdxOptions: {
           remarkPlugins: [remarkGfm],
-          rehypePlugins: [rehypePrism],
+          rehypePlugins: [rehypeSlug, rehypePrism],
         },
       }}
     />

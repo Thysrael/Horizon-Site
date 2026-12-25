@@ -4,11 +4,13 @@ import { getAllDocs } from "@/lib/mdx";
 const DOC_ORDER: Record<string, number> = {
   quick_start: 0,
   configuration: 1,
-  scoring: 2,
-  scrapers: 3,
-  api: 4,
-  about_us: 5,
-  "horizon-hub-design": 6,
+  profiles: 2,
+  upgrading: 3,
+  scoring: 4,
+  scrapers: 5,
+  api: 6,
+  about_us: 7,
+  "horizon-hub-design": 8,
 };
 
 function sortDocs(left: { slug: string; frontmatter: { title: string } }, right: { slug: string; frontmatter: { title: string } }) {

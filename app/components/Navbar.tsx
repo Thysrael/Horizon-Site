@@ -128,6 +128,18 @@ export function Navbar({ searchQuery, showSearch = true }: NavbarProps) {
                   Configuration Guide
                 </Link>
                 <Link
+                  href="/docs/profiles"
+                  className="block px-4 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+                >
+                  Processing Profiles
+                </Link>
+                <Link
+                  href="/docs/upgrading"
+                  className="block px-4 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+                >
+                  Upgrading Horizon
+                </Link>
+                <Link
                   href="/docs/scoring"
                   className="block px-4 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
                 >
