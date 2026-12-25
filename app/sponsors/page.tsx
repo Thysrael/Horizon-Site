@@ -67,6 +67,16 @@ const supportingSponsors = [
     note: "Seamlessly integrated with Seedance 2.5 video generation.",
     action: "👉 Explore APIXO Black Friday Deals & Free Credits",
   },
+  {
+    name: "APINEBULA",
+    url: "https://apinebula.cc/ref/2135f66b60761eb2",
+    image: "/sponsors/apinebula.png",
+    width: 340,
+    height: 112,
+    description: "APINEBULA gives developers, teams, and businesses access to Claude, GPT, Gemini, and other leading models through a single API. Rates start at 6% of list price, with a limited-time rate of 4.7% of list price for 6.3Astra. The platform supports high concurrency, enterprise contracts, corporate bank transfers, and invoicing.",
+    offer: <>Sign up through the link below and enter <strong>Horizon</strong> when you top up to get <strong>10% off</strong>.</>,
+    action: "Sign up with APINEBULA",
+  },
 ];
 
 export default function SponsorsPage() {
