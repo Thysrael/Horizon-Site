@@ -54,16 +54,10 @@ export function parseFrontmatter(content: string): {
 function getMarkdownFiles(directory: string): string[] {
   const entries = fs.readdirSync(directory, { withFileTypes: true });
 
+  // Match /docs/[slug] and the sync workflow: nested files are not guides.
   return entries
-    .flatMap((entry) => {
-      const entryPath = path.join(directory, entry.name);
-
-      if (entry.isDirectory()) {
-        return getMarkdownFiles(entryPath);
-      }
-
-      return entry.isFile() && entry.name.endsWith(".md") ? [entryPath] : [];
-    })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+    .map((entry) => path.join(directory, entry.name))
     .sort((left, right) => left.localeCompare(right));
 }
 
@@ -83,22 +77,6 @@ function ensureProductDocsDirectory(): void {
   if (!fs.existsSync(PRODUCT_DOCS_DIRECTORY)) {
     throw new Error(SUBMODULE_SETUP_MESSAGE);
   }
-}
-
-function slugFromFilePath(filePath: string, rootDirectory: string): string {
-  const slug = path
-    .relative(rootDirectory, filePath)
-    .replace(/\.md$/, "")
-    .split(path.sep)
-    .join("/");
-
-  if (slug.includes("/")) {
-    throw new Error(
-      `Nested docs are not supported by /docs/[slug]. Move \`${slug}.md\` to the top level or upgrade the route to a catch-all segment.`,
-    );
-  }
-
-  return slug;
 }
 
 function stripMarkdown(markdown: string): string {
@@ -126,8 +104,8 @@ function extractExcerpt(content: string): string {
   return sections.find((section) => !section.raw.startsWith("#"))?.text ?? "Documentation";
 }
 
-function readDocFile(filePath: string, rootDirectory: string): Doc | null {
-  const slug = slugFromFilePath(filePath, rootDirectory);
+function readDocFile(filePath: string): Doc | null {
+  const slug = path.basename(filePath, ".md");
 
   if (EXCLUDED_DOC_SLUGS.has(slug)) {
     return null;
@@ -150,7 +128,7 @@ function collectDocsFromDirectory(source: DocSource): Doc[] {
   }
 
   return getMarkdownFiles(source.directory)
-    .map((filePath) => readDocFile(filePath, source.directory))
+    .map(readDocFile)
     .filter((doc): doc is Doc => doc !== null);
 }
 
