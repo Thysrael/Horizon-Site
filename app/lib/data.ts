@@ -10,41 +10,14 @@ const GITHUB_REPOS = [
   { owner: "Thysrael", repo: "Horizon-Site" },
 ] as const;
 
-export const getSources = cache(async function getSources(searchQuery?: string) {
-  const normalizedQuery = searchQuery ? normalizeTag(searchQuery) : undefined;
-
-  const where: Prisma.SourceWhereInput = {
-    status: "APPROVED",
-    ...(normalizedQuery && {
-      OR: [
-        {
-          tags: {
-            hasSome: [normalizedQuery],
-          },
-        },
-        {
-          name: {
-            contains: normalizedQuery,
-            mode: "insensitive" as const,
-          },
-        },
-        {
-          description: {
-            contains: normalizedQuery,
-            mode: "insensitive" as const,
-          },
-        },
-      ],
-    }),
-  };
-
+export async function getSources() {
   return await prisma.source.findMany({
-    where,
-    orderBy: {
-      voteCount: "desc",
-    },
-    take: 50,
-    include: {
+    where: { status: "APPROVED" },
+    orderBy: [{ voteCount: "desc" }, { id: "asc" }],
+    take: 11, // Ten cards and a lookahead for "View all".
+    select: {
+      id: true, name: true, url: true, description: true, type: true, category: true,
+      tags: true, iconUrl: true, voteCount: true, status: true, config: true,
       submitter: {
         select: {
           name: true,
@@ -52,7 +25,7 @@ export const getSources = cache(async function getSources(searchQuery?: string) 
       },
     },
   });
-});
+}
 
 export interface SearchFilters {
   category?: Category;
@@ -305,19 +278,4 @@ export const getCategoryCounts = cache(async function getCategoryCounts(): Promi
       count: item._count.category,
     }))
     .sort((a, b) => b.count - a.count);
-});
-
-export const getUserVotedSourceIds = cache(async function getUserVotedSourceIds(
-  userId: string
-): Promise<Set<string>> {
-  const votes = await prisma.vote.findMany({
-    where: {
-      userId,
-    },
-    select: {
-      sourceId: true,
-    },
-  });
-
-  return new Set(votes.map((vote) => vote.sourceId));
 });

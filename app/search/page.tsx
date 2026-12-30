@@ -7,7 +7,7 @@ import { CATEGORIES } from "@/app/lib/constants";
 import { TagInput } from "@/app/components/TagInput";
 import { SourceCard } from "@/app/components/SourceCard";
 import { Navbar } from "@/app/components/Navbar";
-import { transformToHorizonConfig } from "@/app/lib/horizonConfig";
+import { formatAllConfigsJSON, transformToHorizonConfig } from "@/app/lib/horizonConfig";
 import type { SourceConfig } from "@/app/lib/sourceConfig";
 
 const LOCAL_STORAGE_KEY = "horizon-search-view-preference";
@@ -46,6 +46,7 @@ function SearchContent() {
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const [unavailable, setUnavailable] = useState(false);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
@@ -72,7 +73,7 @@ function SearchContent() {
       try {
         const params = new URLSearchParams();
         if (selectedCategory) params.set("category", selectedCategory);
-        if (selectedTags.length > 0) params.set("tags", selectedTags.join(","));
+        if (tagsParam) params.set("tags", tagsParam);
         if (query) params.set("q", query);
         params.set("page", page.toString());
         params.set("limit", ITEMS_PER_PAGE.toString());
@@ -81,11 +82,13 @@ function SearchContent() {
         if (!response.ok) throw new Error("Failed to fetch sources");
 
         const data = await response.json();
+        setUnavailable(false);
         setSources(data.sources || []);
         setTotalCount(data.total || 0);
         setTotalPages(data.totalPages || 1);
       } catch (error) {
         console.error("Error fetching sources:", error);
+        setUnavailable(true);
         setSources([]);
         setTotalCount(0);
         setTotalPages(1);
@@ -234,7 +237,6 @@ function SearchContent() {
       return;
     }
 
-    const { formatAllConfigsJSON } = require("@/app/lib/horizonConfig");
     const jsonContent = formatAllConfigsJSON(configs);
     setExportedConfig(jsonContent);
   };
@@ -492,6 +494,10 @@ function SearchContent() {
               <div className="flex items-center justify-center py-20">
                 <div className="h-8 w-8 animate-spin rounded-full border-2 border-gray-300 border-t-orange-500"></div>
               </div>
+            ) : unavailable ? (
+              <p role="alert" className="py-16 text-center text-gray-600">
+                The source directory is temporarily unavailable. Please try again later.
+              </p>
             ) : sources.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-white py-16 px-8 text-center">
                 <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-gray-100">

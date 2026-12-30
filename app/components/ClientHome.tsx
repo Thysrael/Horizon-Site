@@ -304,11 +304,10 @@ export function MobileMenu() {
   );
 }
 
-interface TabViewProps {
+interface CommunityData {
   sources: Source[];
   contributors: Contributor[];
   stats: CommunityStats;
-  userVotedSourceIds?: Set<string>;
 }
 
 function formatCompactNumber(value: number) {
@@ -318,7 +317,17 @@ function formatCompactNumber(value: number) {
   }).format(value);
 }
 
-export function TabView({ sources, contributors, stats, userVotedSourceIds }: TabViewProps) {
+export function TabView() {
+  const [data, setData] = useState<CommunityData | null>();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/home", { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(setData)
+      .catch(() => { if (!controller.signal.aborted) setData(null); });
+    return () => controller.abort();
+  }, []);
   const [activeTab, setActiveTab] = useState<'community' | 'demo' | 'contributors' | 'tags' | 'stats'>('stats');
   const [contentHeight, setContentHeight] = useState<number | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -409,14 +418,24 @@ export function TabView({ sources, contributors, stats, userVotedSourceIds }: Ta
         <div ref={contentRef}>
           {activeTab === 'demo' ? (
             <DemoTab />
+          ) : data === undefined ? (
+            <p role="status" className="text-center text-gray-500">Loading community data…</p>
+          ) : data === null ? (
+            <>
+              <p role="status" className="mb-6 text-center text-gray-600">
+                Community data is temporarily unavailable. You can still explore the preview and{" "}
+                <Link href="/docs" className="text-orange-600 underline">read the docs</Link>.
+              </p>
+              <DemoTab />
+            </>
           ) : activeTab === 'community' ? (
-            <SourcesTab sources={sources} userVotedSourceIds={userVotedSourceIds} />
+            <SourcesTab sources={data.sources} />
           ) : activeTab === 'tags' ? (
             <TagsTab />
           ) : activeTab === 'stats' ? (
-            <StatisticsTab stats={stats} />
+            <StatisticsTab stats={data.stats} />
           ) : (
-            <ContributorsTab contributors={contributors} />
+            <ContributorsTab contributors={data.contributors} />
           )}
         </div>
       </div>
@@ -579,12 +598,21 @@ function DemoTab() {
   );
 }
 
-interface SourcesTabProps {
-  sources: Source[];
-  userVotedSourceIds?: Set<string>;
+function SourcesTab({ sources }: { sources: Source[] }) {
+  const { data: session } = useSession();
+  return <SourceList key={session?.user?.id} sources={sources} signedIn={!!session?.user?.id} />;
 }
 
-function SourcesTab({ sources, userVotedSourceIds }: SourcesTabProps) {
+function SourceList({ sources, signedIn }: { sources: Source[]; signedIn: boolean }) {
+  const [userVotedSourceIds, setVotes] = useState<Set<string>>();
+  useEffect(() => {
+    if (!signedIn || !sources.length) return;
+    const ids = sources.slice(0, 10).map(source => source.id).join(",");
+    fetch(`/api/vote/status?ids=${encodeURIComponent(ids)}`, { cache: "no-store" })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => { if (data) setVotes(new Set(data.votedSourceIds)); })
+      .catch(error => console.error("Vote status unavailable:", error));
+  }, [signedIn, sources]);
   return (
     <div>
       <div className="mb-8 text-center">

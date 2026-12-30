@@ -1,30 +1,12 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { Category } from "@prisma/client";
+import { getCategoryCounts } from "@/app/lib/data";
+import { cacheDirectory } from "@/app/lib/directoryCache";
 
-export interface CategoryCount {
-  category: Category;
-  count: number;
-}
+const counts = cacheDirectory("categories", getCategoryCounts);
 
 export async function GET() {
   try {
-    const counts = await prisma.source.groupBy({
-      by: ["category"],
-      where: { status: "APPROVED" },
-      _count: {
-        category: true,
-      },
-    });
-
-    const categoryCounts: CategoryCount[] = counts
-      .map((item) => ({
-        category: item.category,
-        count: item._count.category,
-      }))
-      .sort((a, b) => b.count - a.count);
-
-    return NextResponse.json({ categories: categoryCounts });
+    return NextResponse.json({ categories: await counts() });
   } catch (error) {
     console.error("Error fetching category counts:", error);
     return NextResponse.json(

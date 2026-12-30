@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { Category, SourceType } from "@prisma/client";
 import { CATEGORIES } from "@/app/lib/constants";
+import { cacheDirectory } from "@/app/lib/directoryCache";
 
 function mapSourceType(type: SourceType, config: Record<string, unknown>): string {
   switch (type) {
@@ -63,21 +64,18 @@ function mergeConfigWithDefaults(
   return config;
 }
 
+const getPresetSources = cacheDirectory("presets", async () =>
+  prisma.source.findMany({
+    where: { status: "APPROVED" },
+    select: {
+      name: true, description: true, type: true, category: true, tags: true, config: true,
+    },
+  })
+);
+
 export async function GET() {
   try {
-    const sources = await prisma.source.findMany({
-      where: { status: "APPROVED" },
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        type: true,
-        category: true,
-        tags: true,
-        config: true,
-      },
-    });
-
+    const sources = await getPresetSources();
     const categoryMap = new Map<Category, (typeof CATEGORIES)[number]>();
     for (const cat of CATEGORIES) {
       categoryMap.set(cat.id, cat);

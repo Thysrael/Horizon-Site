@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { Category } from "@prisma/client";
 import { searchSources } from "@/app/lib/data";
+import { cacheDirectory } from "@/app/lib/directoryCache";
 import { normalizeTag } from "@/app/lib/tags";
 import { resolveTagAlias } from "@/app/lib/tagAliases";
 
 const VALID_CATEGORIES = Object.values(Category);
+const browse = cacheDirectory("browse", searchSources);
 
 export async function GET(request: Request) {
   try {
@@ -35,7 +37,9 @@ export async function GET(request: Request) {
       limit,
     };
 
-    const result = await searchSources(filters);
+    // Bound the cache to common directory pages, never arbitrary user searches.
+    const cacheable = !query && !tags?.length && limit === 12 && page >= 1 && page <= 10;
+    const result = await (cacheable ? browse : searchSources)(filters);
 
     return NextResponse.json(result);
   } catch (error) {

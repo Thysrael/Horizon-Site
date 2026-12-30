@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
+import { DIRECTORY_TAG } from "@/app/lib/directoryCache";
 import { prisma } from "@/lib/prisma";
 import { isAdmin } from "@/app/lib/admin";
 import { Status, SourceType, Category } from "@prisma/client";
@@ -103,15 +105,16 @@ export async function PATCH(request: NextRequest) {
       },
     });
 
+    revalidateTag(DIRECTORY_TAG, { expire: 0 });
     return NextResponse.json({
       message: "Source updated successfully",
       source,
       droppedTags: droppedTags.length > 0 ? droppedTags : undefined,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error updating source:", error);
 
-    if (error.code === "P2025") {
+    if (error instanceof Error && "code" in error && error.code === "P2025") {
       return NextResponse.json(
         { error: "Source not found" },
         { status: 404 }
@@ -151,11 +154,12 @@ export async function DELETE(request: NextRequest) {
       where: { id },
     });
 
+    revalidateTag(DIRECTORY_TAG, { expire: 0 });
     return NextResponse.json({ message: "Source deleted successfully" });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error deleting source:", error);
 
-    if (error.code === "P2025") {
+    if (error instanceof Error && "code" in error && error.code === "P2025") {
       return NextResponse.json(
         { error: "Source not found" },
         { status: 404 }
